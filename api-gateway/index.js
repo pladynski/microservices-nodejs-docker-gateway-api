@@ -1,5 +1,4 @@
 const express = require('express');
-const { createProxyMiddleware } = require('http-proxy-middleware');
 
 const app = express();
 const port = 3007;
@@ -9,23 +8,28 @@ const {
   PRODUCTS_API_URL,
 } = require('./URLs');
 
-const optionsProducts = {
-  target: PRODUCTS_API_URL,
-  changeOrigin: true, 
-  logger: console,
-};
+const orders = require('@graft/npm-orders');
+const products = require('@graft/npm-products');
 
-const optionsOrders = {
-  target: ORDERS_API_URL,
-  changeOrigin: true, 
-  logger: console,
-};
-
-const productsProxy = createProxyMiddleware(optionsProducts);
-const ordersProxy = createProxyMiddleware(optionsOrders);
+orders.GraftConfig.host = ORDERS_API_URL;
+orders.GraftConfig.stateless = true;
+products.GraftConfig.host = PRODUCTS_API_URL;
+products.GraftConfig.stateless = true;
 
 app.get('/', (req, res) => res.send('Hello Gateway API'));
-app.get('/orders', ordersProxy);
-app.get('/products', productsProxy);
+app.get('/orders', async (req, res, next) => {
+  try {
+    res.send(await orders.OrdersService.getOrders());
+  } catch (err) {
+    next(err);
+  }
+});
+app.get('/products', async (req, res, next) => {
+  try {
+    res.send(await products.ProductsService.getProducts());
+  } catch (err) {
+    next(err);
+  }
+});
 
 app.listen(port, () => console.log(`Example app listening on port ${port}!`));
